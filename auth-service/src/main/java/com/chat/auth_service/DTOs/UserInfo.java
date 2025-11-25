@@ -7,7 +7,7 @@ import lombok.*;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class UserAuthenticated {
+public class UserInfo {
   private String id;
   private String username;
   private String name;
@@ -15,5 +15,4 @@ public class UserAuthenticated {
   private String avatarUrl;
   private String bio;
   private long createdAt;
-  private String accessToken;
 }

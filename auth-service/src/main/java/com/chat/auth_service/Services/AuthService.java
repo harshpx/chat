@@ -10,13 +10,15 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.chat.auth_service.DTOs.UserAuthenticated;
+import com.chat.auth_service.DTOs.UserAccessToken;
+import com.chat.auth_service.DTOs.UserInfo;
 import com.chat.auth_service.DTOs.UserLogin;
 import com.chat.auth_service.DTOs.UserRegister;
 import com.chat.auth_service.DataRepos.UserRepo;
 import com.chat.auth_service.DataRepos.UserStatusRepo;
 import com.chat.auth_service.Entities.User;
 import com.chat.auth_service.Entities.UserStatus;
+import com.chat.auth_service.Exceptions.UserNotFoundException;
 
 @Service
 public class AuthService {
@@ -38,10 +40,10 @@ public class AuthService {
   @Autowired
   private PasswordEncoder passwordEncoder;
 
-  // for registering a new user
+  // for registering a new user -> /register
   @SuppressWarnings("null")
   @Transactional
-  public UserAuthenticated registerUser(UserRegister signupData) {
+  public UserAccessToken registerUser(UserRegister signupData) {
     String hashedPassword = passwordEncoder.encode(signupData.getPassword());
     User newUser = User.builder()
         .username(signupData.getUsername())
@@ -53,11 +55,11 @@ public class AuthService {
     User savedUser = userRepo.save(newUser);
     userStatusRepo.save(UserStatus.builder().user(savedUser).build());
 
-    return mapFromUser(savedUser, generateAccessToken(savedUser.getId()));
+    return new UserAccessToken(jwtService.generateAccessToken(savedUser.getId()), savedUser.getId());
   }
 
-  // for authenticating an existing user
-  public UserAuthenticated authenticateUser(UserLogin loginData) throws BadCredentialsException {
+  // for authenticating an existing user -> /login
+  public UserAccessToken authenticateUser(UserLogin loginData) throws BadCredentialsException {
     String identifier = loginData.getIdentifier();
     String password = loginData.getPassword();
 
@@ -65,7 +67,26 @@ public class AuthService {
 
     User authenticatedUser = ((CustomUserDetails) auth.getPrincipal()).getUser();
 
-    return mapFromUser(authenticatedUser, generateAccessToken(authenticatedUser.getId()));
+    return new UserAccessToken(jwtService.generateAccessToken(authenticatedUser.getId()), authenticatedUser.getId());
+  }
+
+  // fetch user details -> /me
+  @SuppressWarnings("null")
+  public UserInfo fetchUserDetails(String userId) {
+    User user = userRepo.findById(userId).orElseThrow(() -> new UserNotFoundException("User not found"));
+    return UserInfo.builder()
+        .id(user.getId())
+        .username(user.getUsername())
+        .name(user.getName())
+        .email(user.getEmail())
+        .avatarUrl(user.getAvatarUrl())
+        .createdAt(user.getCreatedAt())
+        .bio(user.getBio())
+        .build();
+  }
+
+  public void logout(String refreshToken) {
+    refreshTokenService.revokeToken(refreshToken);
   }
 
   public String generateAccessToken(String userId) {
@@ -85,19 +106,6 @@ public class AuthService {
   }
 
   // helper methods
-  private UserAuthenticated mapFromUser(User user, String accessToken) {
-    return UserAuthenticated.builder()
-        .id(user.getId())
-        .username(user.getUsername())
-        .email(user.getEmail())
-        .name(user.getName())
-        .avatarUrl(user.getAvatarUrl())
-        .bio(user.getBio())
-        .createdAt(user.getCreatedAt())
-        .accessToken(accessToken)
-        .build();
-  }
-
   @SuppressWarnings("null")
   public ResponseCookie createSecureCookie(String name, String value, long maxAgeInMillis) {
     return ResponseCookie.from(name, value)

@@ -7,6 +7,7 @@ import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.stereotype.Component;
 import org.springframework.util.AntPathMatcher;
 import org.springframework.web.server.ServerWebExchange;
@@ -19,7 +20,7 @@ public class JwtAuthFilter implements GlobalFilter {
   private JwtService jwtService;
 
   private static final List<String> PUBLIC_PATHS = List.of("/auth/login", "/auth/register",
-      "/auth/refresh");
+      "/auth/refresh", "/auth/logout");
 
   private AntPathMatcher pathMatcher = new AntPathMatcher();
 
@@ -49,8 +50,10 @@ public class JwtAuthFilter implements GlobalFilter {
     }
 
     String userId = jwtService.extractUserId(token);
-    exchange.getRequest().mutate().header("X-USER-ID", userId).build();
 
-    return chain.filter(exchange);
+    ServerHttpRequest mutatedRequest = exchange.getRequest().mutate().header("x-user-id", userId).build();
+    ServerWebExchange mutatedExchange = exchange.mutate().request(mutatedRequest).build();
+
+    return chain.filter(mutatedExchange);
   }
 }

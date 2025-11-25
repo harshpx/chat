@@ -1,6 +1,7 @@
 package com.chat.auth_service.Configs;
 
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.InvalidDataAccessApiUsageException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -29,6 +30,13 @@ public class ErrorHandler {
     return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
   }
 
+  // invalid refresh token
+  @ExceptionHandler(InvalidRefreshTokenException.class)
+  public ResponseEntity<CommonResponse<String>> handleInvalidRefreshToken(InvalidRefreshTokenException excep) {
+    CommonResponse<String> response = new CommonResponse<>(excep.getLocalizedMessage(), false);
+    return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
+  }
+
   // illegal arguments
   @ExceptionHandler(IllegalArgumentException.class)
   public ResponseEntity<CommonResponse<String>> handleIllegalArgument(IllegalArgumentException excep) {
@@ -37,14 +45,21 @@ public class ErrorHandler {
   }
 
   // wrong payload data
-  @ExceptionHandler
+  @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
   public ResponseEntity<CommonResponse<String>> handleWrongMediaType(HttpMediaTypeNotSupportedException excep) {
     CommonResponse<String> response = new CommonResponse<>(excep.getLocalizedMessage(), false);
     return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
   }
 
-  @ExceptionHandler
+  @ExceptionHandler(DataIntegrityViolationException.class)
   public ResponseEntity<CommonResponse<String>> handleDataIntegrityViolation(DataIntegrityViolationException excep) {
+    CommonResponse<String> response = new CommonResponse<>(excep.getLocalizedMessage(), false);
+    return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+  }
+
+  @ExceptionHandler(InvalidDataAccessApiUsageException.class)
+  public ResponseEntity<CommonResponse<String>> handlenvalidDataAccessApiUsage(
+      InvalidDataAccessApiUsageException excep) {
     CommonResponse<String> response = new CommonResponse<>(excep.getLocalizedMessage(), false);
     return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
   }
@@ -54,13 +69,6 @@ public class ErrorHandler {
   public ResponseEntity<CommonResponse<String>> handleIllegalFormData(HttpMessageNotReadableException excep) {
     CommonResponse<String> response = new CommonResponse<>(excep.getLocalizedMessage(), false);
     return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
-  }
-
-  // invalid refresh token
-  @ExceptionHandler(InvalidRefreshTokenException.class)
-  public ResponseEntity<CommonResponse<String>> handleInvalidRefreshToken(InvalidRefreshTokenException excep) {
-    CommonResponse<String> response = new CommonResponse<>(excep.getLocalizedMessage(), false);
-    return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
   }
 
   // generic exception handler
